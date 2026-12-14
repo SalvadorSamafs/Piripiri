@@ -421,7 +421,7 @@ body.admin #adm{display:block}
 .atool .in{flex:1 1 240px;height:42px;padding:0 14px;font-size:15px}
 .atool .chip{height:36px}
 .kpis .hot{border-color:var(--ac);background:rgba(245,165,36,.1)}.kpis .hot b{color:var(--ac)}
-.board{display:grid;grid-template-columns:repeat(4,minmax(260px,1fr));gap:14px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x mandatory}
+.board{display:grid;grid-template-columns:repeat(3,minmax(270px,1fr));gap:14px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x mandatory}
 .col{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px;align-content:start;min-height:220px;scroll-snap-align:start}
 .col h2{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700;padding:2px 4px 4px}
 .col h2 span{font-size:12px;background:var(--s3);border-radius:999px;padding:2px 9px}
@@ -458,7 +458,10 @@ body.admin #adm{display:block}
 .oa .lnk{font-size:12.5px;color:#FF8E80;text-decoration:underline;padding:6px}
 .cem{color:var(--mu);font-size:13px;padding:10px 4px}
 .anote{margin-top:14px;font-size:12.5px;color:var(--mu);max-width:90ch}
-@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.kpis b{font-size:20px}.board{grid-template-columns:repeat(4,86%)}.ab h1{display:none}}
+.steps{margin:22px 0 0;padding:16px 18px 16px 38px;max-width:760px;background:var(--s1);border:1px solid var(--line);border-radius:14px;display:grid;gap:8px;font-size:13.5px;color:var(--mu)}
+.steps li::marker{color:var(--ac);font-weight:700}
+.steps b{color:var(--tx);font-weight:600}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.kpis b{font-size:20px}.board{grid-template-columns:repeat(3,86%)}.ab h1{display:none}}
 </style>
 <section id="adm" aria-label="Painel da equipa">
   <div class="ab"><div class="wrap aw"><span class="alogo" id="aLogo"></span><h1>Painel da equipa</h1><span class="st" id="aSt"><i></i><span>A ligar…</span></span><span class="sp"></span><button class="btn btn-gh" type="button" id="aSound">Ativar alertas</button><button class="btn btn-gh" type="button" id="aOut" hidden>Sair</button><a class="btn btn-gh" href="#top">Ver site</a></div></div>
@@ -474,7 +477,15 @@ body.admin #adm{display:block}
       <div class="kpis"><div><small>Pedidos hoje</small><b id="k1">0</b></div><div id="k2w"><small>Verificar pagamento</small><b id="k2">0</b></div><div><small>Na cozinha</small><b id="k3">0</b></div><div><small>Recebido hoje</small><b id="k4">0 MT</b></div></div>
       <div class="atool"><input class="in" id="aQ" type="search" placeholder="Procurar código, nome ou telefone" aria-label="Procurar"><div class="chips" id="aF" style="margin:0"><button class="chip" type="button" data-f="ativos" aria-pressed="true">Em curso</button><button class="chip" type="button" data-f="todos" aria-pressed="false">Todos</button><button class="chip" type="button" data-f="entregue" aria-pressed="false">Entregues</button><button class="chip" type="button" data-f="cancelado" aria-pressed="false">Cancelados</button></div></div>
       <div id="aBoard"></div>
-      <p class="anote" id="aNote"></p>
+      <ol class="steps" id="aNote">
+        <li>O cliente faz o pedido e envia o dinheiro pelo eMola.</li>
+        <li>Quando o cliente carrega em <b>Pago</b>, o pedido aparece em <b>Verificar pagamento</b> e soa um alerta.</li>
+        <li>Confira no eMola se o valor chegou com o código do pedido na descrição.</li>
+        <li>Se chegou, carregue em <b>Confirmado</b>. O cliente vê "Pagamento confirmado" e, 2 segundos depois, "Preparando". Se não chegou, carregue em <b>Não recebido</b>.</li>
+        <li>Quando o pedido estiver feito, carregue em <b>Pronto</b>.</li>
+        <li>Quando o cliente levantar o pedido, ou quando for entregue, carregue em <b>Levantado</b> ou <b>Entregue</b>.</li>
+      </ol>
+      <p class="anote" id="aDemo" hidden></p>
     </div>
   </div>
 </section>
@@ -785,7 +796,7 @@ if(!reduce&&matchMedia('(hover:hover)').matches){const b=$('#badge'),h=$('.hero'
    PAINEL DA EQUIPA  (index.html#admin)
    ========================================================= */
 const adm={orders:[],f:'ativos',q:'',seen:new Set(),loaded:false,timer:null,sound:false,ac:null,ses:LS.get('pp_staff',null),staffOk:false};
-const COLS=[['Por pagar',o=>o.status==='novo'&&o.payment!=='enviado'],['Verificar pagamento',o=>o.status==='novo'&&o.payment==='enviado'],['Preparando',o=>o.status==='preparo'],['Prontos',o=>o.status==='pronto']];
+const COLS=[['Verificar pagamento',o=>o.status==='novo'&&o.payment==='enviado'],['Preparando',o=>o.status==='preparo'],['Prontos',o=>o.status==='pronto']];
 const OPEN=o=>['novo','preparo','pronto'].includes(o.status);
 const hhmm=t=>new Date(t).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
 const ago=t=>{const m=Math.round((Date.now()-new Date(t))/6e4);return m<1?'agora':m<60?`há ${m} min`:m<1440?`há ${Math.floor(m/60)} h`:new Date(t).toLocaleDateString('pt-PT')};
@@ -799,7 +810,6 @@ adm.set=function(list){
   list.forEach(o=>{const p=adm.prev.get(o.id);if(adm.loaded){if(!p&&o.status==='novo')neu.push(o);if(o.payment==='enviado'&&(!p||p!=='enviado'))paid.push(o)}adm.prev.set(o.id,o.payment)});
   adm.loaded=true;adm.orders=list;adm.render();
   if(paid.length){beep(3);paid.forEach(o=>{toast(`${o.code}: o cliente diz que pagou ${mt(o.total)}. Verifique o eMola.`,7000);notify(`Verificar pagamento ${o.code}`,`${o.customer_name} diz que pagou ${mt(o.total)} por eMola.`)})}
-  else if(neu.length){beep(2);neu.forEach(o=>{toast(`Novo pedido ${o.code} · ${mt(o.total)}`,5000);notify(`Novo pedido ${o.code}`,`${o.customer_name} · ${mt(o.total)}`)})}
   const pend=list.filter(o=>o.status==='novo'&&o.payment==='enviado').length;
   document.title=pend?`(${pend}) Verificar pagamento · Piri-Piri's`:"Piri-Piri's Burguer — Encomendas online";
 };
@@ -820,7 +830,7 @@ function ocard(o){
 adm.render=function(){
   const td=new Date().toDateString(),os=adm.orders.filter(o=>o&&o.id).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   const today=os.filter(o=>new Date(o.created_at).toDateString()===td&&o.status!=='cancelado');
-  const chk=os.filter(COLS[1][1]).length;
+  const chk=os.filter(COLS[0][1]).length;
   $('#k1').textContent=today.length;$('#k2').textContent=chk;$('#k2w').classList.toggle('hot',chk>0);
   $('#k3').textContent=os.filter(o=>o.status==='preparo').length;
   $('#k4').textContent=mt(today.filter(o=>o.payment==='confirmado').reduce((s,o)=>s+(Number(o.total)||0),0));
@@ -845,13 +855,12 @@ adm.token=async function(){
 adm.pull=async function(){
   try{const tk=await adm.token();const since=new Date(Date.now()-3*864e5).toISOString();
     const rows=await sb(`/rest/v1/orders?select=*&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=300`,{token:tk});
-    aSt('live','Ao vivo · atualiza a cada 5 s');adm.set(Array.isArray(rows)?rows:[]);
+    aSt('live','Ao vivo');adm.set(Array.isArray(rows)?rows:[]);
   }catch(e){if(e.status===401||e.message==='sem sessão'){adm.logout('A sessão expirou. Entre de novo.')}else aSt('','Sem ligação. A tentar de novo…')}
 };
 adm.start=async function(){
   $('#aLogin').hidden=true;$('#aMain').hidden=false;$('#aOut').hidden=false;
   if(!adm.staffOk){try{const tk=await adm.token();const r=await sb('/rest/v1/staff?select=user_id&user_id=eq.'+encodeURIComponent(adm.ses.user.id),{token:tk});if(!Array.isArray(r)||!r.length){adm.logout('Esta conta não faz parte da equipa.');return}adm.staffOk=true}catch(e){adm.logout('Não foi possível validar a conta.');return}}
-  $('#aNote').textContent='Quando o cliente carrega em Pago, o pedido passa para Verificar pagamento e soa um alerta. Confira o eMola e carregue em Confirmado: o cliente vê Pagamento confirmado e, 2 segundos depois, Preparando.';
   clearInterval(adm.timer);adm.pull();adm.timer=setInterval(()=>{if(document.body.classList.contains('admin')&&!document.hidden)adm.pull()},5000);
 };
 adm.logout=function(msg){clearInterval(adm.timer);if(adm.ses&&SB.on)sb('/auth/v1/logout',{method:'POST',token:adm.ses.access_token}).catch(()=>{});adm.ses=null;adm.staffOk=false;LS.del('pp_staff');$('#aMain').hidden=true;$('#aOut').hidden=true;$('#aLogin').hidden=false;$('#lErr').textContent=msg||'';aSt('','Sessão terminada')};
@@ -866,7 +875,7 @@ $('#aLogin').addEventListener('submit',async e=>{
 });
 function openAdmin(){
   closeLayers();scrollTo(0,0);
-  if(!SB.on){$('#aLogin').hidden=true;$('#aMain').hidden=false;aSt('demo','Modo demonstração');$('#aNote').textContent='Modo demonstração: sem Supabase configurado, o painel mostra os pedidos feitos neste navegador. Preencha a CONFIG no topo do script para ativar o login e os pedidos reais.';adm.loadLocal();clearInterval(adm.timer);adm.timer=setInterval(()=>{if(document.body.classList.contains('admin'))adm.render()},30000);return}
+  if(!SB.on){$('#aLogin').hidden=true;$('#aMain').hidden=false;aSt('demo','Modo demonstração');$('#aDemo').hidden=false;$('#aDemo').textContent='Modo demonstração: sem Supabase configurado, o painel mostra os pedidos feitos neste navegador.';adm.loadLocal();clearInterval(adm.timer);adm.timer=setInterval(()=>{if(document.body.classList.contains('admin'))adm.render()},30000);return}
   if(adm.ses)adm.start();else{$('#aMain').hidden=true;$('#aLogin').hidden=false;aSt('','Sem sessão');setTimeout(()=>$('#lEmail').focus(),50)}
 }
 function route(){const a=location.hash==='#admin';document.body.classList.toggle('admin',a);if(a)openAdmin();else clearInterval(adm.timer);renderCart()}
